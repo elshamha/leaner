@@ -1,0 +1,442 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ project.title }} - Writer's Web Dream{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Project Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="ethereal-card ethereal-glow">
+                <div class="ethereal-card-body p-5">
+                    <div class="d-flex justify-content-between align-items-start mb-4">
+                        <div class="flex-grow-1">
+                            <div class="d-flex align-items-center mb-3">
+                                <div class="project-icon me-3">
+                                    <i class="fas fa-book-open fa-2x text-primary"></i>
+                                </div>
+                                <div>
+                                    <h1 class="mb-1" style="color: #ffffff !important;">{{ project.title }}</h1>
+                                    <p class="text-light mb-0">{{ project.description|default:"A captivating story waiting to unfold..." }}</p>
+                                </div>
+                            </div>
+                            
+                            <!-- Project Metadata -->
+                            <div class="row g-3 mb-4">
+                                <div class="col-md-3">
+                                    <div class="stat-card text-center p-3">
+                                        <div class="stat-number">{{ project.total_word_count|default:0 }}</div>
+                                        <div class="stat-label">Words Written</div>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="stat-card text-center p-3">
+                                        <div class="stat-number">{{ project.chapters.count }}</div>
+                                        <div class="stat-label">Chapter{{ project.chapters.count|pluralize }}</div>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="stat-card text-center p-3">
+                                        <div class="stat-number">{{ project.updated_at|timesince }}</div>
+                                        <div class="stat-label">Last Updated</div>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="stat-card text-center p-3">
+                                        <div class="stat-number">{{ project.created_at|date:"M Y" }}</div>
+                                        <div class="stat-label">Started</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Action Buttons -->
+                        <div class="project-actions">
+                            <a href="{% url 'writer:google_docs_editor_project' project.pk %}" class="btn ethereal-btn ethereal-btn-primary mb-2">
+                                <i class="fas fa-edit me-2"></i>Continue Writing
+                            </a>
+                            <a href="{% url 'writer:project_update' project.pk %}" class="btn ethereal-btn ethereal-btn-outline-light">
+                                <i class="fas fa-cog me-2"></i>Settings
+                            </a>
+                        </div>
+                    </div>
+                    
+                    <!-- Progress Bar -->
+                    {% if project.target_word_count %}
+                    <div class="writing-progress mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="progress-label">Writing Progress</span>
+                            <span class="progress-percentage">
+                                {{ project.total_word_count|default:0 }} / {{ project.target_word_count }} words
+                                ({% widthratio project.total_word_count project.target_word_count 100 %}%)
+                            </span>
+                        </div>
+                        <div class="ethereal-progress">
+                            <div class="ethereal-progress-bar" style="width: {% widthratio project.total_word_count project.target_word_count 100 %}%"></div>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Chapters Overview -->
+        <div class="col-lg-8 mb-4">
+            <div class="ethereal-card ethereal-glow h-100">
+                <div class="ethereal-card-header d-flex justify-content-between align-items-center">
+                    <h3 class="mb-0">
+                        <i class="fas fa-list-ol me-2"></i>Chapters
+                    </h3>
+                    <span class="badge ethereal-badge ethereal-badge-light">{{ project.chapters.count }} chapter{{ project.chapters.count|pluralize }}</span>
+                </div>
+                <div class="ethereal-card-body">
+                    {% if project.chapters.exists %}
+                        <div class="chapters-list">
+                            {% for chapter in project.chapters.all %}
+                            <div class="chapter-item d-flex justify-content-between align-items-center p-3 mb-2">
+                                <div class="chapter-info">
+                                    <div class="chapter-title h6 mb-1">
+                                        <span class="chapter-number">{{ forloop.counter }}.</span>
+                                        {{ chapter.title|default:"Untitled Chapter" }}
+                                    </div>
+                                    <div class="chapter-meta">
+                                        <span class="text-light small">
+                                            <i class="fas fa-font me-1"></i>{{ chapter.word_count|default:0 }} words
+                                        </span>
+                                        {% if chapter.updated_at %}
+                                        <span class="text-light small ms-3">
+                                            <i class="fas fa-clock me-1"></i>Updated {{ chapter.updated_at|timesince }} ago
+                                        </span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                <div class="chapter-actions">
+                                    <a href="{% url 'writer:google_docs_editor_project' project.pk %}?chapter={{ chapter.pk }}" 
+                                       class="btn ethereal-btn ethereal-btn-sm ethereal-btn-outline-light">
+                                        <i class="fas fa-edit"></i>
+                                    </a>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div class="empty-state text-center py-5">
+                            <i class="fas fa-book-open fa-3x text-light opacity-50 mb-3"></i>
+                            <h5 class="text-light mb-2">No chapters yet</h5>
+                            <p class="text-light opacity-75 mb-4">Start writing to create your first chapter</p>
+                            <a href="{% url 'writer:google_docs_editor_project' project.pk %}" class="btn ethereal-btn ethereal-btn-primary">
+                                <i class="fas fa-plus me-2"></i>Start Writing
+                            </a>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Project Insights -->
+        <div class="col-lg-4">
+            <!-- Writing Activity -->
+            <div class="ethereal-card ethereal-glow mb-4">
+                <div class="ethereal-card-header">
+                    <h4 class="mb-0">
+                        <i class="fas fa-chart-line me-2"></i>Writing Activity
+                    </h4>
+                </div>
+                <div class="ethereal-card-body">
+                    <div class="activity-stats">
+                        <div class="activity-item d-flex justify-content-between align-items-center mb-3">
+                            <div>
+                                <div class="activity-label">Total Sessions</div>
+                                <div class="activity-value">{{ writing_sessions.count|default:0 }}</div>
+                            </div>
+                            <i class="fas fa-keyboard fa-lg text-primary"></i>
+                        </div>
+                        <div class="activity-item d-flex justify-content-between align-items-center mb-3">
+                            <div>
+                                <div class="activity-label">Average Chapter Length</div>
+                                <div class="activity-value">
+                                    {% if project.chapters.count > 0 %}
+                                        {% widthratio project.total_word_count project.chapters.count 1 %} words
+                                    {% else %}
+                                        0 words
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <i class="fas fa-file-alt fa-lg text-success"></i>
+                        </div>
+                        <div class="activity-item d-flex justify-content-between align-items-center">
+                            <div>
+                                <div class="activity-label">Project Status</div>
+                                <div class="activity-value">
+                                    {% if project.total_word_count == 0 %}
+                                        <span class="badge ethereal-badge ethereal-badge-secondary">Planning</span>
+                                    {% elif project.target_word_count and project.total_word_count >= project.target_word_count %}
+                                        <span class="badge ethereal-badge ethereal-badge-success">Complete</span>
+                                    {% else %}
+                                        <span class="badge ethereal-badge ethereal-badge-primary">In Progress</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <i class="fas fa-flag fa-lg text-info"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Project Details -->
+            <div class="ethereal-card ethereal-glow mb-4">
+                <div class="ethereal-card-header">
+                    <h4 class="mb-0">
+                        <i class="fas fa-info-circle me-2"></i>Project Details
+                    </h4>
+                </div>
+                <div class="ethereal-card-body">
+                    <div class="project-details">
+                        {% if project.genre %}
+                        <div class="detail-item mb-3">
+                            <div class="detail-label">Genre</div>
+                            <div class="detail-value">{{ project.genre }}</div>
+                        </div>
+                        {% endif %}
+                        
+                        <div class="detail-item mb-3">
+                            <div class="detail-label">Privacy</div>
+                            <div class="detail-value">
+                                {% if project.is_collaborative %}
+                                    <span class="badge ethereal-badge ethereal-badge-success">
+                                        <i class="fas fa-users me-1"></i>Collaborative
+                                    </span>
+                                {% else %}
+                                    <span class="badge ethereal-badge ethereal-badge-secondary">
+                                        <i class="fas fa-lock me-1"></i>Private
+                                    </span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        
+                        <div class="detail-item mb-3">
+                            <div class="detail-label">Created</div>
+                            <div class="detail-value">{{ project.created_at|date:"F j, Y" }}</div>
+                        </div>
+                        
+                        <div class="detail-item">
+                            <div class="detail-label">Last Modified</div>
+                            <div class="detail-value">{{ project.updated_at|date:"F j, Y" }}</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {% if project.is_collaborative and collaborators %}
+            <!-- Collaborators -->
+            <div class="ethereal-card ethereal-glow">
+                <div class="ethereal-card-header">
+                    <h4 class="mb-0">
+                        <i class="fas fa-users me-2"></i>Collaborators
+                    </h4>
+                </div>
+                <div class="ethereal-card-body">
+                    <div class="collaborator-item d-flex align-items-center mb-3">
+                        <div class="collaborator-avatar me-3">
+                            <i class="fas fa-user-crown"></i>
+                        </div>
+                        <div>
+                            <div class="collaborator-name">{{ project.author.username }}</div>
+                            <div class="collaborator-role">Owner</div>
+                        </div>
+                    </div>
+                    {% for collaborator in collaborators %}
+                    <div class="collaborator-item d-flex align-items-center mb-2">
+                        <div class="collaborator-avatar me-3">
+                            <i class="fas fa-user"></i>
+                        </div>
+                        <div>
+                            <div class="collaborator-name">{{ collaborator.user.username }}</div>
+                            <div class="collaborator-role">{{ collaborator.get_role_display }}</div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<style>
+.stat-card {
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    transition: all 0.3s ease;
+}
+
+.stat-card:hover {
+    background: rgba(255, 255, 255, 0.15);
+    transform: translateY(-2px);
+}
+
+.stat-number {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: #ffffff;
+    line-height: 1.2;
+}
+
+.stat-label {
+    font-size: 0.8rem;
+    color: rgba(255, 255, 255, 0.8);
+    font-weight: 500;
+}
+
+.writing-progress {
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 8px;
+    padding: 1rem;
+}
+
+.progress-label {
+    font-weight: 600;
+    color: #ffffff;
+}
+
+.progress-percentage {
+    font-size: 0.9rem;
+    color: rgba(255, 255, 255, 0.8);
+}
+
+.ethereal-progress {
+    height: 8px;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.ethereal-progress-bar {
+    height: 100%;
+    background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+    border-radius: 4px;
+    transition: width 0.6s ease;
+}
+
+.chapters-list {
+    max-height: 400px;
+    overflow-y: auto;
+}
+
+.chapter-item {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 8px;
+    transition: all 0.3s ease;
+}
+
+.chapter-item:hover {
+    background: rgba(255, 255, 255, 0.1);
+    transform: translateX(4px);
+}
+
+.chapter-number {
+    color: rgba(255, 255, 255, 0.6);
+    font-weight: 600;
+    margin-right: 0.5rem;
+}
+
+.chapter-title {
+    color: #ffffff;
+    font-weight: 600;
+}
+
+.activity-item {
+    padding: 0.75rem 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.activity-item:last-child {
+    border-bottom: none;
+}
+
+.activity-label {
+    font-size: 0.85rem;
+    color: rgba(255, 255, 255, 0.7);
+    font-weight: 500;
+}
+
+.activity-value {
+    font-size: 1.1rem;
+    color: #ffffff;
+    font-weight: 600;
+    margin-top: 0.25rem;
+}
+
+.detail-item {
+    padding: 0.5rem 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.detail-item:last-child {
+    border-bottom: none;
+}
+
+.detail-label {
+    font-size: 0.85rem;
+    color: rgba(255, 255, 255, 0.7);
+    font-weight: 500;
+    margin-bottom: 0.25rem;
+}
+
+.detail-value {
+    color: #ffffff;
+    font-weight: 500;
+}
+
+.collaborator-avatar {
+    width: 32px;
+    height: 32px;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: rgba(255, 255, 255, 0.8);
+}
+
+.collaborator-name {
+    font-weight: 600;
+    color: #ffffff;
+    font-size: 0.9rem;
+}
+
+.collaborator-role {
+    font-size: 0.75rem;
+    color: rgba(255, 255, 255, 0.6);
+}
+
+.empty-state {
+    padding: 2rem 1rem;
+}
+
+.project-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    align-items: stretch;
+    min-width: 160px;
+}
+
+@media (max-width: 768px) {
+    .project-actions {
+        margin-top: 1rem;
+        flex-direction: row;
+        min-width: auto;
+    }
+    
+    .stat-card {
+        margin-bottom: 1rem;
+    }
+}
+</style>
+{% endblock %}

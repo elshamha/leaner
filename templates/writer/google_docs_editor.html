@@ -1,0 +1,1669 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Document Editor - A Writer's Web Dream{% endblock %}
+
+{% block content %}
+<div class="docs-editor-container">
+    <!-- Chapter Sidebar -->
+    <div class="chapter-sidebar" id="chapter-sidebar">
+        <div class="chapter-sidebar-header">
+            <h4><i class="fas fa-book-open me-2"></i>Chapters</h4>
+            <div class="chapter-controls">
+                <button class="btn-chapter-control" onclick="addNewChapter()" title="Add New Chapter">
+                    <i class="fas fa-plus"></i>
+                </button>
+                <button class="btn-chapter-control" onclick="toggleChapterSidebar()" title="Toggle Sidebar">
+                    <i class="fas fa-chevron-left" id="sidebar-toggle-icon"></i>
+                </button>
+            </div>
+        </div>
+        
+        <div class="chapter-list" id="chapter-list">
+            <!-- Chapters will be loaded here dynamically -->
+        </div>
+        
+        <div class="chapter-sidebar-footer">
+            <button class="btn-chapter-action" onclick="saveChapterOrder()" title="Save Chapter Order">
+                <i class="fas fa-save me-1"></i>Save Order
+            </button>
+        </div>
+    </div>
+
+    <!-- Main Editor Area -->
+    <div class="docs-main-content" id="docs-main-content">
+        <!-- Header -->
+        <div class="docs-header">
+        <div class="docs-header-left">
+            <div style="display: flex; align-items: center; gap: 16px;">
+                {% if project %}
+                <a href="{% url 'writer:project_detail' project.id %}" class="docs-btn docs-btn-link" title="Back to Project">
+                    <i class="fas fa-arrow-left"></i>
+                </a>
+                {% else %}
+                <a href="{% url 'writer:dashboard' %}" class="docs-btn docs-btn-link" title="Back to Dashboard">
+                    <i class="fas fa-arrow-left"></i>
+                </a>
+                {% endif %}
+                <div class="docs-title-container">
+                    <input type="text" id="document-title" class="docs-title-input" 
+                           value="{{ document.title|default:'Untitled Document' }}" 
+                           placeholder="Untitled Document"
+                           aria-label="Document title"
+                           title="Edit document title">
+                    <div class="docs-subtitle">{{ project.title|default:'Personal Document' }}</div>
+                </div>
+            </div>
+        </div>
+        <div class="docs-header-right">
+            <div class="docs-save-status" id="save-status">
+                <i class="fas fa-check-circle"></i>
+                <span>All changes saved</span>
+            </div>
+            <div class="docs-actions">
+                <button class="docs-btn docs-btn-secondary" onclick="shareDocument()">
+                    <i class="fas fa-share"></i>
+                    Share
+                </button>
+                <button class="docs-btn docs-btn-primary" onclick="saveDocument()">
+                    <i class="fas fa-save"></i>
+                    Save
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Editor Container -->
+    <div class="docs-editor-wrapper">
+        <!-- Toolbar -->
+        <div id="docs-toolbar" class="docs-toolbar">
+            <!-- Undo/Redo -->
+            <div class="toolbar-group">
+                <button class="ql-undo" title="Undo">
+                    <i class="fas fa-undo"></i>
+                </button>
+                <button class="ql-redo" title="Redo">
+                    <i class="fas fa-redo"></i>
+                </button>
+            </div>
+
+            <!-- Font -->
+            <div class="toolbar-group">
+                <select class="ql-font">
+                    <option value="serif" selected>Times New Roman</option>
+                    <option value="arial">Arial</option>
+                    <option value="monospace">Courier New</option>
+                    <option value="helvetica">Helvetica</option>
+                    <option value="georgia">Georgia</option>
+                </select>
+                <select class="ql-size">
+                    <option value="small">10pt</option>
+                    <option value="normal" selected>12pt (MLA)</option>
+                    <option value="large">14pt</option>
+                    <option value="huge">16pt</option>
+                </select>
+            </div>
+
+            <!-- Formatting -->
+            <div class="toolbar-group">
+                <button class="ql-bold" title="Bold"></button>
+                <button class="ql-italic" title="Italic"></button>
+                <button class="ql-underline" title="Underline"></button>
+                <button class="ql-strike" title="Strikethrough"></button>
+            </div>
+
+            <!-- Colors -->
+            <div class="toolbar-group">
+                <select class="ql-color">
+                    <option value="red"></option>
+                    <option value="green"></option>
+                    <option value="blue"></option>
+                    <option value="orange"></option>
+                    <option value="violet"></option>
+                    <option value="#d0d1d2"></option>
+                    <option selected></option>
+                </select>
+                <select class="ql-background">
+                    <option value="red"></option>
+                    <option value="green"></option>
+                    <option value="blue"></option>
+                    <option value="orange"></option>
+                    <option value="violet"></option>
+                    <option value="#d0d1d2"></option>
+                    <option selected></option>
+                </select>
+            </div>
+
+            <!-- Alignment -->
+            <div class="toolbar-group">
+                <select class="ql-align">
+                    <option selected></option>
+                    <option value="center"></option>
+                    <option value="right"></option>
+                    <option value="justify"></option>
+                </select>
+            </div>
+
+            <!-- Lists -->
+            <div class="toolbar-group">
+                <button class="ql-list" value="ordered" title="Numbered List"></button>
+                <button class="ql-list" value="bullet" title="Bullet List"></button>
+                <button class="ql-indent" value="-1" title="Decrease Indent"></button>
+                <button class="ql-indent" value="+1" title="Increase Indent"></button>
+            </div>
+
+            <!-- Insert -->
+            <div class="toolbar-group">
+                <button class="ql-link" title="Insert Link"></button>
+                <button class="ql-image" title="Insert Image"></button>
+                <button class="ql-video" title="Insert Video"></button>
+                <button class="ql-formula" title="Insert Formula"></button>
+            </div>
+
+            <!-- Extra -->
+            <div class="toolbar-group">
+                <button class="ql-blockquote" title="Blockquote"></button>
+                <button class="ql-code-block" title="Code Block"></button>
+                <select class="ql-header">
+                    <option value="1">Heading 1</option>
+                    <option value="2">Heading 2</option>
+                    <option value="3">Heading 3</option>
+                    <option selected>Normal</option>
+                </select>
+            </div>
+
+            <!-- Clean -->
+            <div class="toolbar-group">
+                <button class="ql-clean" title="Remove Formatting"></button>
+            </div>
+        </div>
+
+        <!-- Editor -->
+        <div class="docs-editor-content">
+            <div id="docs-editor" aria-label="Document editor" role="textbox" aria-multiline="true">
+                {{ document.content|default:'' }}
+            </div>
+        </div>
+    </div>
+    </div> <!-- Close docs-main-content -->
+
+    <!-- Footer removed for cleaner interface -->
+</div>
+
+<!-- Share Modal -->
+<div id="share-modal" class="docs-modal">
+    <div class="docs-modal-content">
+        <div class="docs-modal-header">
+            <h3>Share Document</h3>
+            <button class="docs-modal-close" onclick="closeShareModal()">&times;</button>
+        </div>
+        <div class="docs-modal-body">
+            <div class="share-option">
+                <label>Share with people</label>
+                <div class="share-input-container">
+                    <input type="email" placeholder="Enter email address" id="share-email">
+                    <button class="docs-btn docs-btn-primary" onclick="addCollaborator()">Add</button>
+                </div>
+            </div>
+            <div class="share-option">
+                <label>Get shareable link</label>
+                <div class="share-link-container">
+                    <input type="text" readonly id="share-link" value="{{ request.build_absolute_uri|escape }}">
+                    <button class="docs-btn docs-btn-secondary" onclick="copyShareLink()">Copy</button>
+                </div>
+            </div>
+            <div class="collaborators-list" id="collaborators-list">
+                <!-- Collaborators will be loaded here -->
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+/* Google Docs-like Styling */
+.docs-editor-container {
+    background: #f8f9fa;
+    min-height: 100vh;
+    font-family: 'Roboto', -apple-system, BlinkMacSystemFont, sans-serif;
+    display: flex;
+    flex-direction: row;
+}
+
+/* Chapter Sidebar */
+.chapter-sidebar {
+    width: 200px;
+    min-width: 200px;
+    background: rgba(255, 255, 255, 0.95);
+    border-right: 1px solid #e0e0e0;
+    display: flex;
+    flex-direction: column;
+    transition: all 0.3s ease;
+    backdrop-filter: blur(10px);
+    box-shadow: 2px 0 10px rgba(0, 0, 0, 0.1);
+    z-index: 100;
+}
+
+.chapter-sidebar.collapsed {
+    width: 0;
+    min-width: 0;
+    border-right: none;
+    overflow: hidden;
+}
+
+.chapter-sidebar-header {
+    padding: 16px;
+    border-bottom: 1px solid #e0e0e0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+}
+
+.chapter-sidebar-header h4 {
+    margin: 0;
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: white !important;
+}
+
+.chapter-controls {
+    display: flex;
+    gap: 8px;
+}
+
+.btn-chapter-control {
+    background: rgba(255, 255, 255, 0.2);
+    border: none;
+    border-radius: 8px;
+    padding: 8px;
+    color: white;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+}
+
+.btn-chapter-control:hover {
+    background: rgba(255, 255, 255, 0.3);
+    transform: scale(1.05);
+}
+
+.chapter-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px;
+    background: rgba(255, 255, 255, 0.5);
+}
+
+.chapter-item {
+    background: white;
+    border: 1px solid #e0e0e0;
+    border-radius: 12px;
+    margin-bottom: 8px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+}
+
+.chapter-item:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    border-color: #667eea;
+}
+
+.chapter-item.active {
+    border-color: #667eea;
+    background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
+    box-shadow: 0 2px 8px rgba(102, 126, 234, 0.2);
+}
+
+.chapter-item.dragging {
+    opacity: 0.5;
+    transform: rotate(2deg);
+}
+
+.chapter-header {
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.chapter-number {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 600;
+    min-width: 28px;
+    cursor: pointer;
+}
+
+.chapter-number.editing {
+    background: #ff6b6b;
+}
+
+.chapter-number input {
+    width: 24px;
+    height: 24px;
+    border: none;
+    background: transparent;
+    color: white;
+    text-align: center;
+    font-size: 12px;
+    font-weight: 600;
+    border-radius: 50%;
+}
+
+.chapter-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.chapter-title {
+    font-weight: 600;
+    font-size: 14px;
+    color: #333;
+    margin-bottom: 4px;
+    word-break: break-word;
+}
+
+.chapter-meta {
+    font-size: 12px;
+    color: #666;
+    display: flex;
+    gap: 12px;
+}
+
+.chapter-actions {
+    display: flex;
+    gap: 4px;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+.chapter-item:hover .chapter-actions {
+    opacity: 1;
+}
+
+.btn-chapter-small {
+    background: none;
+    border: none;
+    color: #666;
+    cursor: pointer;
+    padding: 4px 8px;
+    border-radius: 6px;
+    transition: all 0.3s ease;
+    font-size: 12px;
+}
+
+.btn-chapter-small:hover {
+    background: #f0f0f0;
+    color: #333;
+}
+
+.btn-chapter-small.danger:hover {
+    background: #fff5f5;
+    color: #e53e3e;
+}
+
+.chapter-drag-handle {
+    color: #ccc;
+    cursor: grab;
+    padding: 4px;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+.chapter-item:hover .chapter-drag-handle {
+    opacity: 1;
+}
+
+.chapter-drag-handle:active {
+    cursor: grabbing;
+}
+
+/* New Chapter Management Styles */
+.chapter-item {
+    display: flex;
+    align-items: center;
+    padding: 8px 12px;
+    margin-bottom: 4px;
+    background: white;
+    border: 1px solid #e0e0e0;
+    border-radius: 8px;
+    gap: 8px;
+    transition: all 0.2s ease;
+}
+
+.chapter-item:hover {
+    background: #f5f5f5;
+    border-color: #667eea;
+    transform: none;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.chapter-number input {
+    width: 35px;
+    height: 24px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    text-align: center;
+    font-size: 12px;
+    background: #f9f9f9;
+    margin: 0;
+    padding: 2px;
+}
+
+.chapter-number input:focus {
+    outline: none;
+    border-color: #667eea;
+    background: white;
+}
+
+.chapter-title {
+    flex: 1;
+    font-size: 13px;
+    color: #333;
+    cursor: pointer;
+    padding: 4px;
+    border-radius: 4px;
+    transition: background 0.2s ease;
+}
+
+.chapter-title:hover {
+    background: rgba(102, 126, 234, 0.1);
+}
+
+.chapter-delete {
+    background: none;
+    border: none;
+    color: #999;
+    cursor: pointer;
+    padding: 4px;
+    border-radius: 4px;
+    opacity: 0;
+    transition: all 0.2s ease;
+    font-size: 12px;
+}
+
+.chapter-item:hover .chapter-delete {
+    opacity: 1;
+}
+
+.chapter-delete:hover {
+    background: #fee;
+    color: #f44336;
+}
+
+.no-chapters {
+    text-align: center;
+    color: #666;
+    font-size: 12px;
+    padding: 20px;
+    font-style: italic;
+}
+
+.chapter-sidebar-footer {
+    padding: 12px 16px;
+    border-top: 1px solid #e0e0e0;
+    background: white;
+}
+
+.btn-chapter-action {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 8px 16px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    font-size: 14px;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.btn-chapter-action:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+}
+
+/* Main Content Area */
+.docs-main-content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.docs-header {
+    background: white;
+    border-bottom: 1px solid #e0e0e0;
+    padding: 12px 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.12);
+}
+
+.docs-title-container {
+    display: flex;
+    flex-direction: column;
+}
+
+.docs-title-input {
+    border: none;
+    outline: none;
+    font-size: 18px;
+    font-weight: 400;
+    color: #000000 !important;
+    background: transparent !important;
+    padding: 4px 8px;
+    border-radius: 4px;
+}
+
+.docs-title-input:hover {
+    background: transparent !important;
+    color: #000000 !important;
+}
+
+.docs-title-input:focus {
+    background: transparent !important;
+    color: #000000 !important;
+    box-shadow: none !important;
+}
+
+.docs-subtitle {
+    font-size: 12px;
+    color: #5f6368;
+    margin-left: 8px;
+}
+
+.docs-header-right {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.docs-save-status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    color: #5f6368;
+}
+
+.docs-save-status.saving {
+    color: #1a73e8;
+}
+
+.docs-save-status.error {
+    color: #d93025;
+}
+
+.docs-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.docs-btn {
+    background: transparent;
+    border: 1px solid #dadce0;
+    border-radius: 4px;
+    padding: 8px 16px;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.docs-btn:hover {
+    background: #f8f9fa;
+    border-color: #bdc1c6;
+}
+
+.docs-btn-primary {
+    background: #1a73e8;
+    border-color: #1a73e8;
+    color: white;
+}
+
+.docs-btn-primary:hover {
+    background: #1557b0;
+}
+
+.docs-btn-secondary {
+    background: white;
+    color: #1a73e8;
+}
+
+.docs-btn-link {
+    border: none;
+    color: #1a73e8;
+    background: transparent;
+}
+
+.docs-editor-wrapper {
+    max-width: 1200px;
+    margin: 0 auto;
+    background: white;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.12);
+    min-height: calc(100vh - 120px);
+}
+
+.docs-toolbar {
+    border-bottom: 1px solid #e0e0e0;
+    padding: 8px 16px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    background: #f8f9fa;
+}
+
+/* Fix toolbar button and text colors */
+.docs-toolbar button,
+.docs-toolbar select,
+.docs-toolbar .ql-picker-label,
+.docs-toolbar .ql-picker-item {
+    color: #202124 !important;
+}
+
+.ql-toolbar .ql-picker-label,
+.ql-toolbar .ql-picker-item {
+    color: #202124 !important;
+}
+
+.ql-toolbar button {
+    color: #202124 !important;
+}
+
+.ql-toolbar select {
+    color: #202124 !important;
+    background: white !important;
+    border: 1px solid #dadce0 !important;
+}
+
+.ql-snow .ql-picker-label {
+    color: #202124 !important;
+}
+
+.ql-snow .ql-picker-options {
+    background: white !important;
+    border: 1px solid #dadce0 !important;
+}
+
+.ql-snow .ql-picker-item {
+    color: #202124 !important;
+}
+
+.ql-snow .ql-picker-item:hover {
+    background: #f1f3f4 !important;
+}
+
+/* Additional fixes for toolbar visibility */
+.ql-snow .ql-tooltip {
+    background: white !important;
+    border: 1px solid #dadce0 !important;
+    color: #202124 !important;
+}
+
+.ql-snow .ql-tooltip input {
+    color: #202124 !important;
+}
+
+.ql-snow .ql-formats {
+    margin-right: 15px;
+}
+
+.ql-snow button:hover,
+.ql-snow button:focus {
+    color: #1a73e8 !important;
+}
+
+.ql-snow button.ql-active {
+    color: #1a73e8 !important;
+}
+
+/* Override any inherited white text */
+#docs-toolbar *,
+.docs-toolbar *,
+.ql-toolbar * {
+    color: #202124 !important;
+}
+
+.toolbar-group {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 0 8px;
+    border-right: 1px solid #e0e0e0;
+}
+
+.toolbar-group:last-child {
+    border-right: none;
+}
+
+.docs-editor-content {
+    padding: 0;
+    min-height: 600px;
+    display: flex;
+    justify-content: center;
+    background: #f0f0f0;
+}
+
+#docs-editor {
+    /* Extended Editor Width */
+    width: 11in;
+    min-height: 11in;
+    max-width: 11in;
+    
+    /* MLA Standard Margins: 1 inch on all sides */
+    padding: 1in;
+    margin: 20px auto;
+    
+    /* MLA Standard Font and Spacing */
+    font-family: 'Times New Roman', Times, serif;
+    font-size: 12pt;
+    line-height: 2.0; /* Double-spaced */
+    color: #000000;
+    
+    /* Page appearance */
+    background: white;
+    box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    
+    /* Print-like appearance */
+    border: 1px solid #ddd;
+}
+
+.docs-footer {
+    background: white;
+    border-top: 1px solid #e0e0e0;
+    padding: 8px 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    color: #5f6368;
+    position: sticky;
+    bottom: 0;
+}
+
+.docs-stats {
+    display: flex;
+    gap: 16px;
+}
+
+/* Quill Editor Customization */
+.ql-toolbar.ql-snow {
+    border: none !important;
+    padding: 0 !important;
+    background: transparent !important;
+}
+
+.ql-toolbar.ql-snow * {
+    color: #202124 !important;
+}
+
+.ql-toolbar.ql-snow button {
+    color: #202124 !important;
+}
+
+.ql-toolbar.ql-snow .ql-stroke {
+    stroke: #202124 !important;
+}
+
+.ql-toolbar.ql-snow .ql-fill {
+    fill: #202124 !important;
+}
+
+.ql-container.ql-snow {
+    border: none !important;
+    font-size: inherit !important;
+}
+
+.ql-editor {
+    font-family: 'Times New Roman', Times, serif !important;
+    font-size: 12pt !important;
+    line-height: 2.0 !important; /* Double-spaced */
+    color: #000000 !important;
+    padding: 0 !important;
+    text-align: left !important;
+}
+
+.ql-editor * {
+    color: #000000 !important;
+    font-family: 'Times New Roman', Times, serif !important;
+}
+
+.ql-editor p, .ql-editor div, .ql-editor span, .ql-editor h1, .ql-editor h2, .ql-editor h3, .ql-editor h4, .ql-editor h5, .ql-editor h6, .ql-editor li, .ql-editor blockquote {
+    color: #000000 !important;
+    font-family: 'Times New Roman', Times, serif !important;
+    line-height: 2.0 !important;
+}
+
+.ql-editor.ql-blank::before {
+    color: #5f6368 !important;
+    font-style: italic;
+}
+
+.ql-editor h1 {
+    font-size: 12pt;
+    font-weight: bold;
+    margin: 0;
+    text-align: center;
+    line-height: 2.0 !important;
+}
+
+.ql-editor h2 {
+    font-size: 12pt;
+    font-weight: bold;
+    margin: 0;
+    line-height: 2.0 !important;
+}
+
+.ql-editor h3 {
+    font-size: 12pt;
+    font-weight: bold;
+    margin: 0;
+    line-height: 2.0 !important;
+}
+
+.ql-editor p {
+    margin: 0;
+    line-height: 2.0 !important;
+    text-indent: 0.5in; /* MLA paragraph indent */
+}
+
+.ql-editor p:first-child {
+    text-indent: 0; /* No indent for first paragraph */
+}
+
+.ql-editor blockquote {
+    background: none;
+    border: none;
+    margin: 0;
+    padding: 0;
+    margin-left: 1in; /* MLA block quote indent */
+    margin-right: 1in;
+    font-style: normal;
+    line-height: 2.0 !important;
+}
+
+.ql-editor ul, .ql-editor ol {
+    margin: 0;
+    padding-left: 0.5in;
+    line-height: 2.0 !important;
+}
+
+.ql-editor li {
+    line-height: 2.0 !important;
+    margin: 0;
+}
+
+/* Modal Styles */
+.docs-modal {
+    display: none;
+    position: fixed;
+    z-index: 1000;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0,0,0,0.5);
+}
+
+.docs-modal-content {
+    background: white;
+    margin: 10% auto;
+    padding: 0;
+    border-radius: 8px;
+    width: 500px;
+    max-width: 90%;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+}
+
+.docs-modal-header {
+    padding: 24px 24px 0 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.docs-modal-header h3 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 400;
+}
+
+.docs-modal-close {
+    background: none;
+    border: none;
+    font-size: 24px;
+    cursor: pointer;
+    color: #5f6368;
+}
+
+.docs-modal-body {
+    padding: 24px;
+}
+
+.share-option {
+    margin-bottom: 24px;
+}
+
+.share-option label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 500;
+    color: #202124;
+}
+
+.share-input-container,
+.share-link-container {
+    display: flex;
+    gap: 8px;
+}
+
+.share-input-container input,
+.share-link-container input {
+    flex: 1;
+    padding: 8px 12px;
+    border: 1px solid #dadce0;
+    border-radius: 4px;
+    font-size: 14px;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+    .docs-header {
+        padding: 8px 16px;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .docs-editor-wrapper {
+        margin: 0 8px;
+    }
+
+    .docs-editor-content {
+        padding: 16px 8px;
+        background: white;
+    }
+
+    #docs-editor {
+        width: 100%;
+        max-width: 100%;
+        min-height: 500px;
+        padding: 0.5in;
+        margin: 0;
+        box-shadow: none;
+        border: none;
+    }
+
+    .docs-toolbar {
+        padding: 8px;
+        gap: 8px;
+    }
+
+    .toolbar-group {
+        padding: 0 4px;
+        gap: 2px;
+    }
+}
+
+@media print {
+    .docs-header,
+    .docs-toolbar,
+    .docs-footer {
+        display: none !important;
+    }
+    
+    .docs-editor-wrapper {
+        box-shadow: none !important;
+        margin: 0 !important;
+        max-width: none !important;
+    }
+    
+    .docs-editor-content {
+        background: white !important;
+        padding: 0 !important;
+    }
+    
+    #docs-editor {
+        box-shadow: none !important;
+        border: none !important;
+        margin: 0 !important;
+        width: 100% !important;
+        max-width: none !important;
+    }
+}
+
+/* Animation Classes */
+.saving-animation {
+    animation: pulse 1.5s infinite;
+}
+
+@keyframes pulse {
+    0% { opacity: 1; }
+    50% { opacity: 0.5; }
+    100% { opacity: 1; }
+}
+
+/* Full Screen Mode */
+.fullscreen-mode {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    z-index: 10000;
+    background: white;
+}
+
+.fullscreen-mode .docs-editor-wrapper {
+    max-width: none;
+    height: 100vh;
+    margin: 0;
+    box-shadow: none;
+}
+
+.fullscreen-mode .docs-editor-content {
+    height: calc(100vh - 160px);
+    overflow-y: auto;
+}
+</style>
+
+<!-- Include Quill.js -->
+<link href="https://cdn.quilljs.com/1.3.6/quill.snow.css" rel="stylesheet">
+<script src="https://cdn.quilljs.com/1.3.6/quill.min.js"></script>
+
+<script>
+// Global variables
+let quill;
+let currentDocumentId = {{ document.id|default:'null' }};
+let projectId = {{ project.id|default:'null' }};
+let autoSaveTimeout;
+let lastSavedContent = '';
+
+// Initialize the editor
+document.addEventListener('DOMContentLoaded', function() {
+    // Check if Quill is loaded
+    if (typeof Quill === 'undefined') {
+        console.error('Quill.js failed to load from CDN');
+        document.getElementById('docs-editor').innerHTML = '<div style="padding: 20px; color: red; background: white; border: 1px solid red;">Error: Quill.js editor failed to load. Please refresh the page or check your internet connection.</div>';
+        return;
+    }
+    
+    console.log('Quill.js loaded successfully');
+    initializeEditor();
+    setupAutoSave();
+    setupEventListeners();
+    
+    // Delay word count update to ensure quill is ready
+    setTimeout(updateWordCount, 500);
+});
+
+function initializeEditor() {
+    try {
+        console.log('Initializing Quill editor...');
+        
+        // Check if elements exist
+        const editorElement = document.getElementById('docs-editor');
+        const toolbarElement = document.getElementById('docs-toolbar');
+        
+        if (!editorElement) {
+            console.error('Editor element #docs-editor not found');
+            return;
+        }
+        
+        if (!toolbarElement) {
+            console.error('Toolbar element #docs-toolbar not found');
+            return;
+        }
+        
+        console.log('Elements found, initializing Quill...');
+        
+        // Initialize Quill with custom toolbar
+        quill = new Quill('#docs-editor', {
+            theme: 'snow',
+            modules: {
+                toolbar: {
+                    container: '#docs-toolbar',
+                    handlers: {
+                        'undo': function() {
+                            this.quill.history.undo();
+                        },
+                        'redo': function() {
+                            this.quill.history.redo();
+                        }
+                    }
+                },
+                history: {
+                    delay: 1000,
+                    maxStack: 500,
+                    userOnly: true
+                }
+            },
+            placeholder: 'Start writing your document...',
+            formats: [
+                'header', 'font', 'size',
+                'bold', 'italic', 'underline', 'strike',
+                'color', 'background',
+                'align', 'list', 'indent',
+                'blockquote', 'code-block',
+                'link', 'image', 'video', 'formula'
+            ]
+        });
+        
+        console.log('Quill editor initialized successfully');
+        
+        // Set initial content after Quill is initialized
+        {% if document.content %}
+            const initialContent = `{{ document.content|escapejs }}`;
+            if (initialContent && initialContent.trim()) {
+                console.log('Loading initial content...');
+                quill.root.innerHTML = initialContent;
+            }
+        {% endif %}
+        
+    } catch (error) {
+        console.error('Error initializing Quill editor:', error);
+    }
+
+    // Add undo/redo buttons functionality
+    const undoButton = document.querySelector('.ql-undo');
+    const redoButton = document.querySelector('.ql-redo');
+    
+    if (undoButton) {
+        undoButton.addEventListener('click', function() {
+            quill.history.undo();
+        });
+    }
+    
+    if (redoButton) {
+        redoButton.addEventListener('click', function() {
+            quill.history.redo();
+        });
+    }
+
+    // Listen for content changes
+    quill.on('text-change', function(delta, oldDelta, source) {
+        if (source === 'user') {
+            updateWordCount();
+            showSavingStatus();
+            scheduleAutoSave();
+        }
+    });
+
+    // Initial content is now loaded in initializeEditor()
+}
+
+function setupAutoSave() {
+    // Auto-save every 30 seconds
+    setInterval(function() {
+        const currentContent = quill.root.innerHTML;
+        if (currentContent !== lastSavedContent) {
+            saveDocument(false);
+        }
+    }, 30000);
+}
+
+function setupEventListeners() {
+    // Document title change
+    document.getElementById('document-title').addEventListener('input', function() {
+        scheduleAutoSave();
+    });
+
+    // Keyboard shortcuts
+    document.addEventListener('keydown', function(e) {
+        if (e.ctrlKey || e.metaKey) {
+            switch(e.key) {
+                case 's':
+                    e.preventDefault();
+                    saveDocument();
+                    break;
+                case 'z':
+                    if (e.shiftKey) {
+                        e.preventDefault();
+                        quill.history.redo();
+                    } else {
+                        e.preventDefault();
+                        quill.history.undo();
+                    }
+                    break;
+            }
+        }
+        
+        if (e.key === 'F11') {
+            e.preventDefault();
+            toggleFullscreen();
+        }
+    });
+}
+
+function scheduleAutoSave() {
+    clearTimeout(autoSaveTimeout);
+    autoSaveTimeout = setTimeout(function() {
+        saveDocument(false);
+    }, 2000);
+}
+
+function updateWordCount() {
+    // Word count display removed - function kept for compatibility
+    return;
+}
+
+function showSavingStatus() {
+    const statusElement = document.getElementById('save-status');
+    statusElement.innerHTML = '<i class="fas fa-sync-alt fa-spin"></i><span>Saving...</span>';
+    statusElement.className = 'docs-save-status saving saving-animation';
+}
+
+function showSavedStatus() {
+    const statusElement = document.getElementById('save-status');
+    statusElement.innerHTML = '<i class="fas fa-check-circle"></i><span>All changes saved</span>';
+    statusElement.className = 'docs-save-status';
+}
+
+function showErrorStatus() {
+    const statusElement = document.getElementById('save-status');
+    statusElement.innerHTML = '<i class="fas fa-exclamation-triangle"></i><span>Error saving</span>';
+    statusElement.className = 'docs-save-status error';
+}
+
+function saveDocument(showNotification = true) {
+    if (!quill) {
+        console.error('Quill not initialized, cannot save document');
+        return;
+    }
+    
+    try {
+        const title = document.getElementById('document-title').value;
+        const content = quill.root.innerHTML;
+    
+    if (showNotification) {
+        showSavingStatus();
+    }
+    
+    const formData = new FormData();
+    formData.append('title', title);
+    formData.append('content', content);
+    formData.append('csrfmiddlewaretoken', document.querySelector('[name=csrfmiddlewaretoken]').value);
+    
+    fetch(window.location.href, {
+        method: 'POST',
+        body: formData,
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            lastSavedContent = content;
+            showSavedStatus();
+            if (showNotification) {
+                showNotification('Document saved successfully!', 'success');
+            }
+        } else {
+            showErrorStatus();
+            if (showNotification) {
+                showNotification('Error saving document: ' + (data.error || 'Unknown error'), 'error');
+            }
+        }
+    })
+    .catch(error => {
+        console.error('Save error:', error);
+        showErrorStatus();
+        if (showNotification) {
+            showNotification('Error saving document. Please try again.', 'error');
+        }
+    });
+    
+    } catch (error) {
+        console.error('Error in saveDocument:', error);
+        showErrorStatus();
+        if (showNotification) {
+            showNotification('Error preparing document save. Please try again.', 'error');
+        }
+    }
+}
+
+function shareDocument() {
+    document.getElementById('share-modal').style.display = 'block';
+    loadCollaborators();
+}
+
+function closeShareModal() {
+    document.getElementById('share-modal').style.display = 'none';
+}
+
+function addCollaborator() {
+    const email = document.getElementById('share-email').value;
+    if (!email) return;
+    
+    // API call to add collaborator
+    fetch(`/writer/documents/${currentDocumentId}/share/`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+        },
+        body: JSON.stringify({ email: email })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            document.getElementById('share-email').value = '';
+            loadCollaborators();
+            showNotification('Collaborator added successfully!', 'success');
+        } else {
+            showNotification(data.error || 'Error adding collaborator', 'error');
+        }
+    });
+}
+
+function loadCollaborators() {
+    if (!currentDocumentId) return;
+    
+    fetch(`/writer/documents/${currentDocumentId}/collaborators/`)
+    .then(response => response.json())
+    .then(data => {
+        const collaboratorsList = document.getElementById('collaborators-list');
+        collaboratorsList.innerHTML = '';
+        
+        if (data.collaborators && data.collaborators.length > 0) {
+            const header = document.createElement('h4');
+            header.textContent = 'People with access';
+            header.style.marginTop = '24px';
+            header.style.marginBottom = '12px';
+            collaboratorsList.appendChild(header);
+            
+            data.collaborators.forEach(collaborator => {
+                const item = document.createElement('div');
+                item.className = 'collaborator-item';
+                item.style.cssText = 'display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #e0e0e0;';
+                item.innerHTML = `
+                    <span>${collaborator.email}</span>
+                    <button class="docs-btn docs-btn-link" onclick="removeCollaborator('${collaborator.id}')">Remove</button>
+                `;
+                collaboratorsList.appendChild(item);
+            });
+        }
+    });
+}
+
+function copyShareLink() {
+    const shareLink = document.getElementById('share-link');
+    shareLink.select();
+    document.execCommand('copy');
+    showNotification('Link copied to clipboard!', 'success');
+}
+
+function toggleFullscreen() {
+    const container = document.querySelector('.docs-editor-container');
+    
+    if (container.classList.contains('fullscreen-mode')) {
+        container.classList.remove('fullscreen-mode');
+        document.querySelector('[onclick="toggleFullscreen()"] i').className = 'fas fa-expand';
+    } else {
+        container.classList.add('fullscreen-mode');
+        document.querySelector('[onclick="toggleFullscreen()"] i').className = 'fas fa-compress';
+    }
+}
+
+function showNotification(message, type = 'info') {
+    // Create notification element
+    const notification = document.createElement('div');
+    notification.style.cssText = `
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        padding: 12px 20px;
+        border-radius: 4px;
+        color: white;
+        font-size: 14px;
+        z-index: 10000;
+        animation: slideIn 0.3s ease;
+    `;
+    
+    switch(type) {
+        case 'success':
+            notification.style.background = '#4caf50';
+            break;
+        case 'error':
+            notification.style.background = '#f44336';
+            break;
+        default:
+            notification.style.background = '#2196f3';
+    }
+    
+    notification.textContent = message;
+    document.body.appendChild(notification);
+    
+    setTimeout(() => {
+        notification.style.animation = 'slideOut 0.3s ease';
+        setTimeout(() => {
+            if (notification.parentNode) {
+                notification.parentNode.removeChild(notification);
+            }
+        }, 300);
+    }, 3000);
+}
+
+// Add CSS for animations
+const style = document.createElement('style');
+style.textContent = `
+    @keyframes slideIn {
+        from { transform: translateX(100%); opacity: 0; }
+        to { transform: translateX(0); opacity: 1; }
+    }
+    @keyframes slideOut {
+        from { transform: translateX(0); opacity: 1; }
+        to { transform: translateX(100%); opacity: 0; }
+    }
+`;
+document.head.appendChild(style);
+
+// Add CSRF token to page if not already present
+if (!document.querySelector('[name=csrfmiddlewaretoken]')) {
+    const csrfInput = document.createElement('input');
+    csrfInput.type = 'hidden';
+    csrfInput.name = 'csrfmiddlewaretoken';
+    csrfInput.value = '{{ csrf_token }}';
+    document.body.appendChild(csrfInput);
+}
+
+// Chapter Management System
+let chapters = [];
+let chapterIdCounter = 1;
+let autoChapterDetection = true;
+
+function initializeChapterManager() {
+    // Load existing chapters or scan document for headings
+    scanDocumentForChapters();
+    updateChapterList();
+    
+    // Listen for content changes to auto-detect new chapters
+    if (quill) {
+        quill.on('text-change', function(delta, oldDelta, source) {
+            if (source === 'user' && autoChapterDetection) {
+                setTimeout(scanDocumentForChapters, 500);
+            }
+        });
+    }
+}
+
+function scanDocumentForChapters() {
+    if (!quill) return;
+    
+    const editorContent = quill.root;
+    const headings = editorContent.querySelectorAll('h2');
+    const newChapters = [];
+    
+    headings.forEach((heading, index) => {
+        const chapterText = heading.textContent.trim();
+        if (chapterText) {
+            // Check if this chapter already exists
+            const existingChapter = chapters.find(ch => ch.text === chapterText);
+            
+            if (!existingChapter) {
+                newChapters.push({
+                    id: `chapter_${chapterIdCounter++}`,
+                    number: index + 1,
+                    text: chapterText,
+                    element: heading
+                });
+            }
+        }
+    });
+    
+    // Add new chapters to the list
+    if (newChapters.length > 0) {
+        chapters = [...chapters, ...newChapters];
+        // Renumber all chapters
+        renumberChapters();
+        updateChapterList();
+    }
+}
+
+function renumberChapters() {
+    chapters.forEach((chapter, index) => {
+        chapter.number = index + 1;
+    });
+}
+
+function updateChapterList() {
+    const chapterList = document.getElementById('chapter-list');
+    chapterList.innerHTML = '';
+    
+    if (chapters.length === 0) {
+        chapterList.innerHTML = '<div class="no-chapters">No chapters yet. Create a heading (H2) to add chapters automatically.</div>';
+        return;
+    }
+    
+    chapters.forEach(chapter => {
+        const chapterItem = document.createElement('div');
+        chapterItem.className = 'chapter-item';
+        chapterItem.innerHTML = `
+            <div class="chapter-number">
+                <input type="number" value="${chapter.number}" min="1" 
+                       onchange="updateChapterNumber('${chapter.id}', this.value)"
+                       onclick="event.stopPropagation()">
+            </div>
+            <div class="chapter-title" onclick="jumpToChapter('${chapter.id}')">
+                ${chapter.text}
+            </div>
+            <button class="chapter-delete" onclick="deleteChapter('${chapter.id}')" title="Delete Chapter">
+                <i class="fas fa-times"></i>
+            </button>
+        `;
+        chapterList.appendChild(chapterItem);
+    });
+}
+
+function jumpToChapter(chapterId) {
+    const chapter = chapters.find(ch => ch.id === chapterId);
+    if (chapter && chapter.element) {
+        chapter.element.scrollIntoView({ behavior: 'smooth' });
+        // Highlight the chapter briefly
+        chapter.element.style.backgroundColor = '#e3f2fd';
+        setTimeout(() => {
+            chapter.element.style.backgroundColor = '';
+        }, 1000);
+    }
+}
+
+function updateChapterNumber(chapterId, newNumber) {
+    const chapter = chapters.find(ch => ch.id === chapterId);
+    if (chapter) {
+        const num = parseInt(newNumber);
+        if (num > 0 && num <= chapters.length) {
+            // Remove chapter from current position
+            const chapterIndex = chapters.findIndex(ch => ch.id === chapterId);
+            const [removedChapter] = chapters.splice(chapterIndex, 1);
+            
+            // Insert at new position (number - 1 for 0-based index)
+            chapters.splice(num - 1, 0, removedChapter);
+            
+            // Renumber all chapters
+            renumberChapters();
+            updateChapterList();
+        }
+    }
+}
+
+function deleteChapter(chapterId) {
+    if (confirm('Are you sure you want to delete this chapter?')) {
+        const chapterIndex = chapters.findIndex(ch => ch.id === chapterId);
+        if (chapterIndex !== -1) {
+            const chapter = chapters[chapterIndex];
+            // Remove the heading from the document
+            if (chapter.element && chapter.element.parentNode) {
+                chapter.element.parentNode.removeChild(chapter.element);
+            }
+            // Remove from chapters array
+            chapters.splice(chapterIndex, 1);
+            renumberChapters();
+            updateChapterList();
+        }
+    }
+}
+
+function addNewChapter() {
+    const chapterTitle = prompt('Enter chapter title:');
+    if (chapterTitle) {
+        // Insert H2 heading in the editor
+        if (quill) {
+            const currentSelection = quill.getSelection() || { index: quill.getLength() };
+            quill.insertText(currentSelection.index, '\n', 'user');
+            quill.insertText(currentSelection.index + 1, chapterTitle, { header: 2 }, 'user');
+            quill.insertText(currentSelection.index + 1 + chapterTitle.length, '\n\n', 'user');
+            
+            // Trigger chapter detection
+            setTimeout(scanDocumentForChapters, 100);
+        }
+    }
+}
+
+function toggleChapterSidebar() {
+    const sidebar = document.getElementById('chapter-sidebar');
+    const toggleIcon = document.getElementById('sidebar-toggle-icon');
+    
+    if (sidebar.classList.contains('collapsed')) {
+        sidebar.classList.remove('collapsed');
+        toggleIcon.className = 'fas fa-chevron-left';
+    } else {
+        sidebar.classList.add('collapsed');
+        toggleIcon.className = 'fas fa-chevron-right';
+    }
+}
+
+function saveChapterOrder() {
+    // This could save to backend if needed
+    console.log('Chapter order saved:', chapters.map(ch => ({ id: ch.id, number: ch.number, text: ch.text })));
+    showNotification('Chapter order saved!', 'success');
+}
+
+// Initialize chapter manager when document loads
+document.addEventListener('DOMContentLoaded', function() {
+    // Wait for Quill to be initialized
+    setTimeout(initializeChapterManager, 1000);
+});
+</script>
+{% endblock %}

@@ -1,0 +1,887 @@
+{% extends 'base.html' %}
+{% block title %}Creativity Workshop - Writer's Web Dream{% endblock %}
+
+{% block content %}
+<style>
+/* Creativity Workshop Styling */
+body {
+    background: var(--ethereal-primary) !important;
+    min-height: 100vh;
+}
+
+.workshop-container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 2rem;
+}
+
+.workshop-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    padding: 3rem 2rem;
+    border-radius: 20px;
+    text-align: center;
+    margin-bottom: 2rem;
+    position: relative;
+    overflow: hidden;
+}
+
+.workshop-header::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="sparkles" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="10" cy="10" r="1" fill="rgba(255,255,255,0.3)"/><circle cx="5" cy="5" r="0.5" fill="rgba(255,255,255,0.2)"/><circle cx="15" cy="15" r="0.5" fill="rgba(255,255,255,0.2)"/></pattern></defs><rect width="100" height="100" fill="url(%23sparkles)"/></svg>');
+}
+
+.workshop-header h1 {
+    color: #ffffff;
+    font-size: 2.5rem;
+    font-weight: 700;
+    margin-bottom: 1rem;
+    position: relative;
+    z-index: 2;
+}
+
+.workshop-header p {
+    color: #e8f5e8;
+    font-size: 1.2rem;
+    position: relative;
+    z-index: 2;
+}
+
+.workshop-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-gap: 2rem;
+    margin-bottom: 2rem;
+}
+
+.workshop-section {
+    background: rgba(255, 255, 255, 0.95);
+    border-radius: 15px;
+    padding: 2rem;
+    box-shadow: 0 8px 32px rgba(102, 126, 234, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    backdrop-filter: blur(10px);
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.workshop-section:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 12px 40px rgba(102, 126, 234, 0.15);
+}
+
+.section-header {
+    display: flex;
+    align-items: center;
+    margin-bottom: 1.5rem;
+    padding-bottom: 1rem;
+    border-bottom: 2px solid #f0f0f0;
+}
+
+.section-icon {
+    font-size: 2rem;
+    margin-right: 1rem;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+.section-title {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: #000000;
+    margin: 0;
+}
+
+.idea-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.idea-item {
+    background: linear-gradient(135deg, #f8f9ff 0%, #e8f2ff 100%);
+    border-radius: 10px;
+    padding: 1rem;
+    margin-bottom: 1rem;
+    border-left: 4px solid #667eea;
+    transition: all 0.3s ease;
+    cursor: pointer;
+}
+
+.idea-item:hover {
+    background: linear-gradient(135deg, #e8f2ff 0%, #d6e8ff 100%);
+    transform: translateX(5px);
+}
+
+.idea-item h4 {
+    color: #000000;
+    font-size: 1.1rem;
+    font-weight: 600;
+    margin: 0 0 0.5rem 0;
+}
+
+.idea-item p {
+    color: #1a1a1a;
+    margin: 0;
+    line-height: 1.5;
+}
+
+.quick-notes {
+    grid-column: 1 / -1;
+    background: rgba(255, 255, 255, 0.95);
+    border-radius: 15px;
+    padding: 2rem;
+    box-shadow: 0 8px 32px rgba(102, 126, 234, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    backdrop-filter: blur(10px);
+}
+
+.notes-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    grid-gap: 2rem;
+    margin-top: 1.5rem;
+}
+
+.note-pad {
+    background: #ffffff;
+    border: 2px solid #e0e7ff;
+    border-radius: 12px;
+    padding: 1.5rem;
+    min-height: 300px;
+    resize: none;
+    font-family: 'Georgia', serif;
+    font-size: 1rem;
+    line-height: 1.6;
+    color: #000000;
+    transition: border-color 0.3s ease;
+}
+
+.note-pad:focus {
+    outline: none;
+    border-color: #667eea;
+    box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+}
+
+.ai-suggestions {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border-radius: 12px;
+    padding: 1.5rem;
+    color: white;
+}
+
+.ai-suggestions h3 {
+    margin: 0 0 1rem 0;
+    font-size: 1.2rem;
+    display: flex;
+    align-items: center;
+}
+
+.ai-suggestions h3::before {
+    content: "🤖";
+    margin-right: 0.5rem;
+}
+
+.suggestion-btn {
+    background: rgba(255, 255, 255, 0.2);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    color: white;
+    padding: 0.75rem 1rem;
+    border-radius: 8px;
+    margin: 0.5rem 0;
+    width: 100%;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    font-size: 0.9rem;
+}
+
+.suggestion-btn:hover {
+    background: rgba(255, 255, 255, 0.3);
+    transform: translateY(-1px);
+}
+
+.connection-board {
+    background: linear-gradient(135deg, #f7fafc 0%, #edf2f7 100%);
+    border: 2px dashed #cbd5e0;
+    border-radius: 12px;
+    min-height: 400px;
+    position: relative;
+    overflow: hidden;
+    padding: 1rem;
+}
+
+.connection-node {
+    position: absolute;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    padding: 1rem;
+    border-radius: 12px;
+    min-width: 200px;
+    max-width: 250px;
+    box-shadow: 0 4px 15px rgba(102, 126, 234, 0.2);
+    cursor: move;
+    transition: transform 0.2s ease;
+}
+
+.connection-node:hover {
+    transform: scale(1.02);
+}
+
+.connection-node div[contenteditable] {
+    outline: none;
+    min-height: 40px;
+    background: transparent;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 6px;
+    padding: 0.5rem;
+    margin-top: 0.5rem;
+}
+
+.connection-node .node-header {
+    display: flex;
+    justify-content: between;
+    align-items: center;
+    margin-bottom: 0.5rem;
+}
+
+.connection-node .node-title {
+    font-weight: 600;
+    font-size: 0.9rem;
+}
+
+.connection-node .remove-node {
+    background: rgba(255, 255, 255, 0.2);
+    border: none;
+    color: white;
+    border-radius: 50%;
+    width: 20px;
+    height: 20px;
+    cursor: pointer;
+    font-size: 0.7rem;
+    margin-left: auto;
+}
+
+.add-node-btn {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border: none;
+    padding: 1rem 2rem;
+    border-radius: 10px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: all 0.3s ease;
+    margin-right: 1rem;
+}
+
+.add-node-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(102, 126, 234, 0.3);
+}
+
+/* Idea Generator Styles */
+.idea-generator {
+    text-align: center;
+}
+
+.generate-btn {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border: none;
+    padding: 1rem 2rem;
+    border-radius: 12px;
+    font-size: 1.1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    margin-bottom: 1.5rem;
+    box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+}
+
+.generate-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+}
+
+.generate-btn:active {
+    transform: translateY(0);
+}
+
+.generate-btn i {
+    margin-right: 0.5rem;
+}
+
+.generated-idea {
+    margin-top: 1rem;
+    opacity: 0;
+    transform: translateY(10px);
+    transition: all 0.3s ease;
+}
+
+.generated-idea.show {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.use-idea-btn {
+    background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+    color: white;
+    border: none;
+    padding: 0.5rem 1rem;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    font-weight: 500;
+    cursor: pointer;
+    margin-top: 1rem;
+    transition: all 0.3s ease;
+}
+
+.use-idea-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 15px rgba(79, 172, 254, 0.3);
+}
+
+.use-idea-btn i {
+    margin-right: 0.5rem;
+}
+
+@media (max-width: 768px) {
+    .workshop-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .notes-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .workshop-container {
+        padding: 1rem;
+    }
+    
+    .generate-btn {
+        padding: 0.8rem 1.5rem;
+        font-size: 1rem;
+    }
+}
+</style>
+
+<div class="workshop-container">
+    <div class="workshop-header">
+        <h1>✨ Creativity Workshop</h1>
+        <p>Your personal space for brainstorming, connecting ideas, and unleashing your creative potential</p>
+    </div>
+
+    <div class="workshop-grid">
+        <!-- Character Ideas Section -->
+        <div class="workshop-section">
+            <div class="section-header">
+                <div class="section-icon">👥</div>
+                <h2 class="section-title">Character Sparks</h2>
+            </div>
+            <div class="idea-generator">
+                <button class="generate-btn" onclick="generateIdea('character')">
+                    <i class="fas fa-magic"></i> Generate Character Spark
+                </button>
+                <div class="generated-idea" id="character-result" style="display: none;">
+                    <div class="idea-item">
+                        <h4 id="character-title">Click generate to spark an idea!</h4>
+                        <p id="character-description">Your creative character concept will appear here.</p>
+                        <button class="use-idea-btn" onclick="addGeneratedToNotes('character')">
+                            <i class="fas fa-plus"></i> Add to Notes
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Plot Ideas Section -->
+        <div class="workshop-section">
+            <div class="section-header">
+                <div class="section-icon">📖</div>
+                <h2 class="section-title">Plot Twists</h2>
+            </div>
+            <div class="idea-generator">
+                <button class="generate-btn" onclick="generateIdea('plot')">
+                    <i class="fas fa-lightbulb"></i> Generate Plot Twist
+                </button>
+                <div class="generated-idea" id="plot-result" style="display: none;">
+                    <div class="idea-item">
+                        <h4 id="plot-title">Click generate to unlock a twist!</h4>
+                        <p id="plot-description">Your unexpected plot development will appear here.</p>
+                        <button class="use-idea-btn" onclick="addGeneratedToNotes('plot')">
+                            <i class="fas fa-plus"></i> Add to Notes
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Clues & Mysteries Section -->
+        <div class="workshop-section">
+            <div class="section-header">
+                <div class="section-icon">🔍</div>
+                <h2 class="section-title">Mystery Elements</h2>
+            </div>
+            <div class="idea-generator">
+                <button class="generate-btn" onclick="generateIdea('mystery')">
+                    <i class="fas fa-search"></i> Generate Mystery Element
+                </button>
+                <div class="generated-idea" id="mystery-result" style="display: none;">
+                    <div class="idea-item">
+                        <h4 id="mystery-title">Click generate to uncover a clue!</h4>
+                        <p id="mystery-description">Your mysterious element will be revealed here.</p>
+                        <button class="use-idea-btn" onclick="addGeneratedToNotes('mystery')">
+                            <i class="fas fa-plus"></i> Add to Notes
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Writing Prompts Section -->
+        <div class="workshop-section">
+            <div class="section-header">
+                <div class="section-icon">💡</div>
+                <h2 class="section-title">Writing Prompts</h2>
+            </div>
+            <div class="idea-generator">
+                <button class="generate-btn" onclick="generateIdea('prompt')">
+                    <i class="fas fa-pen-fancy"></i> Generate Writing Prompt
+                </button>
+                <div class="generated-idea" id="prompt-result" style="display: none;">
+                    <div class="idea-item">
+                        <h4 id="prompt-title">Click generate to ignite inspiration!</h4>
+                        <p id="prompt-description">Your creative prompt will spark here.</p>
+                        <button class="use-idea-btn" onclick="addGeneratedToNotes('prompt')">
+                            <i class="fas fa-plus"></i> Add to Notes
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Notes Section -->
+    <div class="quick-notes">
+        <div class="section-header">
+            <div class="section-icon">📝</div>
+            <h2 class="section-title">Your Creative Notebook</h2>
+        </div>
+        <div class="notes-grid">
+            <textarea class="note-pad" id="creative-notes" placeholder="Jot down your ideas, connections, and random thoughts here... Let your creativity flow!
+
+Click on any idea above to add it to your notes. You can then expand, combine, or modify them as inspiration strikes.
+
+Remember: There are no bad ideas in brainstorming - only stepping stones to greatness!"></textarea>
+
+            <div class="ai-suggestions">
+                <h3>AI Brainstorm Assistant</h3>
+                <p style="font-size: 0.9rem; margin-bottom: 1rem; opacity: 0.9;">
+                    Stuck? Let AI help spark your next breakthrough!
+                </p>
+                
+                <button class="suggestion-btn" onclick="generateRandomPrompt()">
+                    💭 Random What-If Scenario
+                </button>
+                <button class="suggestion-btn" onclick="generateCharacterChallenge()">
+                    🎭 Character Development Challenge
+                </button>
+                <button class="suggestion-btn" onclick="generateWorldBuilding()">
+                    🌍 World-Building Spark
+                </button>
+                <button class="suggestion-btn" onclick="generateConflictIdea()">
+                    ⚔️ Conflict & Tension Idea
+                </button>
+                
+                <div id="ai-result" style="margin-top: 1rem; padding: 1rem; background: rgba(255, 255, 255, 0.1); border-radius: 8px; display: none;">
+                    <div id="ai-suggestion-text"></div>
+                    <button style="margin-top: 0.5rem; background: rgba(255, 255, 255, 0.2); border: none; color: white; padding: 0.5rem 1rem; border-radius: 4px; cursor: pointer;" onclick="addAIToNotes()">
+                        Add to Notes
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Idea Connection Board -->
+    <div class="quick-notes">
+        <div class="section-header">
+            <div class="section-icon">🔗</div>
+            <h2 class="section-title">Idea Connection Board</h2>
+        </div>
+        <p style="color: #1a1a1a; margin-bottom: 1.5rem;">
+            Drag and drop idea nodes to visualize connections between your concepts. Click and drag to move them around!
+        </p>
+        
+        <div style="margin-bottom: 1rem;">
+            <button class="add-node-btn" onclick="addConnectionNode()">
+                <i class="fas fa-plus"></i> Add Idea Node
+            </button>
+            <button class="add-node-btn" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);" onclick="clearBoard()">
+                <i class="fas fa-trash"></i> Clear Board
+            </button>
+        </div>
+        
+        <div id="connection-board" class="connection-board">
+            <!-- Nodes will be added here dynamically -->
+        </div>
+    </div>
+</div>
+
+<script>
+// Existing functions (addToNotes, etc.)
+function addToNotes(element) {
+    const notePad = document.getElementById('creative-notes');
+    const title = element.querySelector('h4').textContent;
+    const description = element.querySelector('p').textContent;
+    
+    const currentContent = notePad.value;
+    const newContent = `${currentContent}\n\n--- ${title} ---\n${description}\n`;
+    
+    notePad.value = newContent;
+    
+    // Brief visual feedback
+    element.style.backgroundColor = '#d4edda';
+    setTimeout(() => {
+        element.style.backgroundColor = '';
+    }, 1000);
+}
+
+// AI Suggestion Functions
+function generateRandomPrompt() {
+    const prompts = [
+        "What if memories could be traded like currency?",
+        "A world where lying physically hurts the liar",
+        "The last person on Earth discovers they're not alone",
+        "Every time someone dies, they leave behind a single word",
+        "A library where books write themselves based on readers' lives"
+    ];
+    
+    showAISuggestion(prompts[Math.floor(Math.random() * prompts.length)]);
+}
+
+function generateCharacterChallenge() {
+    const challenges = [
+        "Create a character who is afraid of their greatest talent",
+        "A hero whose superpower only works when they're genuinely helping others",
+        "Someone who remembers everyone they've ever met but forgets their own past",
+        "A character who can only tell the truth but everyone thinks they're lying",
+        "A person who ages backwards but keeps their memories"
+    ];
+    
+    showAISuggestion(challenges[Math.floor(Math.random() * challenges.length)]);
+}
+
+function generateWorldBuilding() {
+    const worlds = [
+        "A society where art is the only form of currency",
+        "A world where gravity changes direction every 24 hours",
+        "A place where colors have flavors and everyone experiences them differently",
+        "A realm where time moves backward during winter",
+        "A universe where thoughts create physical objects"
+    ];
+    
+    showAISuggestion(worlds[Math.floor(Math.random() * worlds.length)]);
+}
+
+function generateConflictIdea() {
+    const conflicts = [
+        "Two characters who are the same person from different timelines",
+        "A protagonist who must choose between saving their memory or their identity",
+        "A conflict where the hero and villain discover they're fighting for the same cause",
+        "A character torn between two versions of reality, both equally real",
+        "Someone who must decide whether to prevent a tragedy that made them who they are"
+    ];
+    
+    showAISuggestion(conflicts[Math.floor(Math.random() * conflicts.length)]);
+}
+
+function showAISuggestion(text) {
+    const resultDiv = document.getElementById('ai-result');
+    const textDiv = document.getElementById('ai-suggestion-text');
+    
+    textDiv.textContent = text;
+    resultDiv.style.display = 'block';
+    
+    // Store for adding to notes
+    resultDiv.setAttribute('data-suggestion', text);
+}
+
+function addAIToNotes() {
+    const resultDiv = document.getElementById('ai-result');
+    const suggestion = resultDiv.getAttribute('data-suggestion');
+    
+    const notePad = document.getElementById('creative-notes');
+    const currentContent = notePad.value;
+    const newContent = `${currentContent}\n\n--- AI Suggestion ---\n${suggestion}\n`;
+    
+    notePad.value = newContent;
+    
+    // Brief feedback
+    const btn = document.querySelector('#ai-result button');
+    const originalText = btn.textContent;
+    btn.textContent = 'Added!';
+    btn.style.background = 'rgba(72, 187, 120, 0.3)';
+    
+    setTimeout(() => {
+        btn.textContent = originalText;
+        btn.style.background = 'rgba(255, 255, 255, 0.2)';
+    }, 1500);
+}
+
+// Connection Board Functions
+let nodeCounter = 0;
+
+function addConnectionNode() {
+    nodeCounter++;
+    const board = document.getElementById('connection-board');
+    const node = document.createElement('div');
+    node.className = 'connection-node';
+    node.id = `node-${nodeCounter}`;
+    
+    // Random position
+    const maxX = board.offsetWidth - 250;
+    const maxY = board.offsetHeight - 100;
+    const x = Math.random() * Math.max(maxX, 0);
+    const y = Math.random() * Math.max(maxY, 0);
+    
+    node.style.left = x + 'px';
+    node.style.top = y + 'px';
+    
+    node.innerHTML = `
+        <div class="node-header">
+            <div class="node-title">Idea ${nodeCounter}</div>
+            <button class="remove-node" onclick="removeNode('node-${nodeCounter}')">&times;</button>
+        </div>
+        <div contenteditable="true" placeholder="Type your idea here..." oninput="saveNodeContent(this)">
+            Click to add your idea...
+        </div>
+    `;
+    
+    board.appendChild(node);
+    makeDraggable(node);
+}
+
+function makeDraggable(node) {
+    let isDragging = false;
+    let startX, startY, initialLeft, initialTop;
+    
+    node.addEventListener('mousedown', function(e) {
+        if (e.target.contentEditable === 'true') return;
+        
+        isDragging = true;
+        startX = e.clientX;
+        startY = e.clientY;
+        initialLeft = parseInt(node.style.left) || 0;
+        initialTop = parseInt(node.style.top) || 0;
+        
+        node.style.zIndex = '1000';
+        document.addEventListener('mousemove', drag);
+        document.addEventListener('mouseup', stopDrag);
+    });
+    
+    function drag(e) {
+        if (!isDragging) return;
+        
+        const deltaX = e.clientX - startX;
+        const deltaY = e.clientY - startY;
+        
+        node.style.left = (initialLeft + deltaX) + 'px';
+        node.style.top = (initialTop + deltaY) + 'px';
+    }
+    
+    function stopDrag() {
+        isDragging = false;
+        node.style.zIndex = 'auto';
+        document.removeEventListener('mousemove', drag);
+        document.removeEventListener('mouseup', stopDrag);
+    }
+}
+
+function removeNode(nodeId) {
+    const node = document.getElementById(nodeId);
+    if (node) {
+        node.remove();
+    }
+}
+
+function clearBoard() {
+    const board = document.getElementById('connection-board');
+    board.innerHTML = '';
+    nodeCounter = 0;
+}
+
+function saveNodeContent(element) {
+    // Content is automatically saved as the user types
+    // This function can be extended to save to local storage or database
+}
+
+// Creative idea databases
+const ideaDatabases = {
+    character: [
+        {
+            title: "The Reluctant Hero",
+            description: "Someone who discovers they have a special ability but wants nothing to do with the responsibility that comes with it."
+        },
+        {
+            title: "The Memory Keeper",
+            description: "A character who can absorb and experience other people's memories, but struggles with what's real and what's borrowed."
+        },
+        {
+            title: "The Time Librarian",
+            description: "Someone who works in a library where books contain actual moments from history that readers can experience."
+        },
+        {
+            title: "The Shadow Photographer",
+            description: "A photographer whose camera captures not just images, but the emotions and secrets of their subjects."
+        },
+        {
+            title: "The Dream Architect",
+            description: "An individual who can design and build dream worlds, but becomes trapped between reality and the subconscious."
+        },
+        {
+            title: "The Emotion Collector",
+            description: "Someone who harvests and bottles human emotions, selling them to those who can no longer feel."
+        }
+    ],
+    plot: [
+        {
+            title: "The False Memory",
+            description: "The protagonist's entire quest is based on a memory that was artificially implanted. The real story begins when they discover the truth."
+        },
+        {
+            title: "The Reverse Timeline",
+            description: "Each chapter moves backward in time, slowly revealing how the 'ending' became inevitable from the very beginning."
+        },
+        {
+            title: "The Parallel Lives",
+            description: "Two characters living separate lives slowly realize they're actually the same person experiencing different dimensions."
+        },
+        {
+            title: "The Unreliable Narrator's Truth",
+            description: "The story everyone thinks is a delusion turns out to be the only accurate account of what really happened."
+        },
+        {
+            title: "The Identity Thief",
+            description: "The protagonist discovers they've been living someone else's stolen life, and the real owner wants it back."
+        },
+        {
+            title: "The Future Echo",
+            description: "Events from a possible future start bleeding into the present, and the characters must prevent their own dark destiny."
+        }
+    ],
+    mystery: [
+        {
+            title: "The Locked Room",
+            description: "A room that can only be opened from the inside, but no one is there when it's finally accessed."
+        },
+        {
+            title: "The Shifting Message",
+            description: "A note that says different things each time someone reads it, but only the protagonist notices the changes."
+        },
+        {
+            title: "The Echo Pattern",
+            description: "Events that happened 100 years ago are repeating exactly, down to the smallest details."
+        },
+        {
+            title: "The Missing Day",
+            description: "Everyone in town has lost the same 24-hour period from their memory, except for one person who wasn't there."
+        },
+        {
+            title: "The Invisible Witness",
+            description: "Security cameras show someone committing a crime, but no one was visible to human witnesses at the scene."
+        },
+        {
+            title: "The Backwards Clock",
+            description: "A clock that runs backwards, and whatever time it shows, that's when something significant happened in the past."
+        }
+    ],
+    prompt: [
+        {
+            title: "What if gravity worked backwards for one person?",
+            description: "Explore the practical and emotional challenges of being the only one affected by reverse gravity."
+        },
+        {
+            title: "The last bookstore on Earth...",
+            description: "In a world where all text has gone digital, one bookstore holds secrets that can't be digitized."
+        },
+        {
+            title: "Every door leads to a different decade",
+            description: "A house where each room exists in a different time period, and someone is trapped inside."
+        },
+        {
+            title: "Colors start disappearing one by one",
+            description: "A world where colors are vanishing from reality, and a painter might be the only one who can save them."
+        },
+        {
+            title: "Write a letter to your future self from 1823",
+            description: "A character in the past somehow knows about the modern world and writes warnings or advice."
+        },
+        {
+            title: "The last human job",
+            description: "In a world where AI does everything, explore what the final human occupation might be and why it can't be automated."
+        }
+    ]
+};
+
+// Generate random idea
+function generateIdea(type) {
+    const database = ideaDatabases[type];
+    const randomIndex = Math.floor(Math.random() * database.length);
+    const idea = database[randomIndex];
+    
+    // Update the result display
+    const resultDiv = document.getElementById(`${type}-result`);
+    const titleElement = document.getElementById(`${type}-title`);
+    const descriptionElement = document.getElementById(`${type}-description`);
+    
+    titleElement.textContent = idea.title;
+    descriptionElement.textContent = idea.description;
+    
+    // Show the result with animation
+    resultDiv.style.display = 'block';
+    setTimeout(() => {
+        resultDiv.classList.add('show');
+    }, 10);
+    
+    // Store the current idea for adding to notes
+    resultDiv.setAttribute('data-current-idea', JSON.stringify(idea));
+}
+
+// Add generated idea to notes
+function addGeneratedToNotes(type) {
+    const resultDiv = document.getElementById(`${type}-result`);
+    const ideaData = JSON.parse(resultDiv.getAttribute('data-current-idea'));
+    
+    const notePad = document.getElementById('creative-notes');
+    const currentContent = notePad.value;
+    const newContent = `${currentContent}\n\n--- ${ideaData.title} ---\n${ideaData.description}\n`;
+    
+    notePad.value = newContent;
+    
+    // Brief success feedback
+    const btn = document.querySelector(`#${type}-result .use-idea-btn`);
+    const originalText = btn.innerHTML;
+    btn.innerHTML = '<i class="fas fa-check"></i> Added!';
+    btn.style.background = 'linear-gradient(135deg, #48bb78 0%, #38a169 100%)';
+    
+    setTimeout(() => {
+        btn.innerHTML = originalText;
+        btn.style.background = 'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)';
+    }, 1500);
+}
+
+// Initialize with a sample node
+document.addEventListener('DOMContentLoaded', function() {
+    addConnectionNode();
+    const firstNode = document.querySelector('.connection-node div[contenteditable]');
+    if (firstNode) {
+        firstNode.textContent = "Start connecting your ideas here!";
+    }
+});
+</script>
+{% endblock %}

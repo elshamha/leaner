@@ -1,0 +1,836 @@
+{% extends 'base.html' %}
+{% block title %}{{ project.title }} - Book Reader{% endblock %}
+
+{% block content %}
+<div class="book-reader-container">
+    <!-- Device Selection Controls -->
+    <div class="reader-controls">
+        <div class="device-selector">
+            <button class="device-btn active" data-device="ebook">
+                <i class="fas fa-book-open"></i>
+                <span>E-Book</span>
+            </button>
+            <button class="device-btn" data-device="kindle">
+                <i class="fab fa-amazon"></i>
+                <span>Kindle</span>
+            </button>
+            <button class="device-btn" data-device="iphone">
+                <i class="fab fa-apple"></i>
+                <span>iPhone</span>
+            </button>
+            <button class="device-btn" data-device="samsung">
+                <i class="fab fa-android"></i>
+                <span>Samsung</span>
+            </button>
+            <button class="device-btn" data-device="tablet">
+                <i class="fas fa-tablet-alt"></i>
+                <span>Tablet</span>
+            </button>
+            <button class="device-btn" data-device="crt">
+                <i class="fas fa-tv"></i>
+                <span>Old CRT</span>
+            </button>
+        </div>
+        
+        <div class="reader-options">
+            <button class="control-btn" onclick="changeFontSize(-1)">
+                <i class="fas fa-minus"></i>
+            </button>
+            <span class="font-size-display">16px</span>
+            <button class="control-btn" onclick="changeFontSize(1)">
+                <i class="fas fa-plus"></i>
+            </button>
+            <button class="control-btn" onclick="toggleNightMode()">
+                <i class="fas fa-moon"></i>
+            </button>
+            <button class="control-btn" onclick="goBackToDashboard()">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- Book Display Area -->
+    <div class="device-frame" id="device-frame">
+        <div class="book-content" id="book-content">
+            <!-- Book Cover -->
+            <div class="book-cover">
+                <div class="book-cover-inner">
+                    <div class="cover-content">
+                        <h1 class="cover-title">{{ project.title }}</h1>
+                        <p class="cover-author">{{ project.author.get_full_name|default:project.author.username }}</p>
+                    </div>
+                    <div class="book-spine"></div>
+                </div>
+            </div>
+            
+            <!-- Book Info Page -->
+            <div class="book-info-page">
+                <h2 class="info-title">{{ project.title }}</h2>
+                <p class="info-author">by {{ project.author.get_full_name|default:project.author.username }}</p>
+                <div class="book-stats">
+                    <div class="stat-item">
+                        <i class="fas fa-file-alt"></i> 
+                        <span>{{ chapters.count }} chapters</span>
+                    </div>
+                    <div class="stat-item">
+                        <i class="fas fa-font"></i> 
+                        <span>{{ total_words }} words</span>
+                    </div>
+                    <div class="stat-item">
+                        <i class="fas fa-book"></i> 
+                        <span>~{{ total_pages }} pages</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Table of Contents -->
+            <div class="table-of-contents">
+                <h3>Table of Contents</h3>
+                <ul>
+                    {% for chapter in chapters %}
+                    <li>
+                        <a href="#chapter-{{ chapter.id }}" class="chapter-link">
+                            {{ chapter.title }}
+                            <span class="word-count">{{ chapter.word_count }} words</span>
+                        </a>
+                    </li>
+                    {% endfor %}
+                </ul>
+            </div>
+
+            <!-- Chapters Content -->
+            <div class="chapters-content">
+                {% for chapter in chapters %}
+                <div class="chapter" id="chapter-{{ chapter.id }}">
+                    <h2 class="chapter-title">{{ chapter.title }}</h2>
+                    <div class="chapter-content">
+                        {{ chapter.content|safe|default:"This chapter is empty." }}
+                    </div>
+                    {% if not forloop.last %}
+                    <div class="chapter-divider">
+                        <i class="fas fa-star"></i>
+                    </div>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+
+            {% if not chapters %}
+            <div class="empty-book">
+                <i class="fas fa-book-open"></i>
+                <h3>This book is empty</h3>
+                <p>No chapters have been written yet.</p>
+                <a href="{% url 'writer:chapter_editor' project.id %}" class="btn btn-primary">
+                    <i class="fas fa-edit"></i> Start Writing
+                </a>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Reading Progress -->
+        <div class="reading-progress">
+            <div class="progress-bar">
+                <div class="progress-fill" id="progress-fill"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+body {
+    background: #1a1a1a !important;
+    margin: 0;
+    overflow: hidden;
+}
+
+.book-reader-container {
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background: #1a1a1a;
+}
+
+/* Reader Controls */
+.reader-controls {
+    background: #2a2a2a;
+    padding: 15px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid #444;
+}
+
+.device-selector {
+    display: flex;
+    gap: 10px;
+}
+
+.device-btn {
+    background: #444;
+    border: 1px solid #666;
+    color: #ffffff;
+    padding: 8px 15px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+}
+
+.device-btn.active,
+.device-btn:hover {
+    background: #667eea;
+    border-color: #667eea;
+    transform: translateY(-2px);
+}
+
+.reader-options {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.control-btn {
+    background: #444;
+    border: 1px solid #666;
+    color: #ffffff;
+    padding: 8px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.control-btn:hover {
+    background: #555;
+}
+
+.font-size-display {
+    color: #ffffff;
+    font-size: 14px;
+    min-width: 40px;
+    text-align: center;
+}
+
+/* Device Frames */
+.device-frame {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+    overflow: hidden;
+}
+
+.book-content {
+    background: #ffffff;
+    color: #333333;
+    border-radius: 12px;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+    overflow-y: auto;
+    height: 100%;
+    max-height: calc(100vh - 140px);
+    font-family: 'Georgia', serif;
+    font-size: 16px;
+    line-height: 1.6;
+    transition: all 0.3s ease;
+}
+
+/* Device-specific styling */
+.device-frame.ebook .book-content {
+    width: 800px;
+    max-width: 90vw;
+    padding: 40px 60px;
+    background: #f9f9f9;
+    box-shadow: 
+        0 0 0 1px #ddd,
+        0 0 0 3px #eee,
+        0 10px 30px rgba(0,0,0,0.2);
+}
+
+.device-frame.kindle .book-content {
+    width: 600px;
+    max-width: 85vw;
+    padding: 30px 40px;
+    background: #f4f4f2;
+    color: #1a1a1a;
+    font-family: 'Times New Roman', serif;
+    box-shadow: 
+        inset 0 0 0 8px #2a2a2a,
+        inset 0 0 0 12px #333,
+        0 10px 30px rgba(0,0,0,0.4);
+    border-radius: 4px;
+}
+
+.device-frame.iphone {
+    position: relative;
+}
+
+.device-frame.iphone::before {
+    content: '';
+    position: absolute;
+    width: 390px;
+    height: 844px;
+    background: linear-gradient(135deg, #1d1d1f 0%, #2d2d30 100%);
+    border-radius: 47px;
+    box-shadow: 
+        0 0 0 2px #000,
+        0 20px 40px rgba(0,0,0,0.5),
+        inset 0 0 0 1px #3a3a3c;
+    z-index: -1;
+}
+
+.device-frame.iphone::after {
+    content: '';
+    position: absolute;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 150px;
+    height: 35px;
+    background: #000;
+    border-radius: 20px;
+    z-index: 1;
+}
+
+.device-frame.iphone .book-content {
+    width: 350px;
+    height: 750px;
+    padding: 60px 20px 40px 20px;
+    background: #000;
+    border-radius: 35px;
+    margin: 47px auto;
+    box-shadow: none;
+    font-size: 14px;
+    color: #ffffff;
+    position: relative;
+    overflow: hidden;
+}
+
+.device-frame.iphone .book-content::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: #ffffff;
+    border-radius: 35px;
+    z-index: -1;
+}
+
+.device-frame.iphone .book-content * {
+    color: #000000 !important;
+}
+
+.device-frame.samsung {
+    position: relative;
+}
+
+.device-frame.samsung::before {
+    content: '';
+    position: absolute;
+    width: 408px;
+    height: 892px;
+    background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
+    border-radius: 42px;
+    box-shadow: 
+        0 0 0 1px #444,
+        0 20px 40px rgba(0,0,0,0.5),
+        inset 0 0 0 1px #333,
+        inset 0 0 20px rgba(0,150,255,0.1);
+    z-index: -1;
+}
+
+.device-frame.samsung::after {
+    content: '';
+    position: absolute;
+    top: 15px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 120px;
+    height: 30px;
+    background: #000;
+    border-radius: 15px;
+    z-index: 1;
+}
+
+.device-frame.samsung .book-content {
+    width: 360px;
+    height: 800px;
+    padding: 60px 24px 40px 24px;
+    background: #000;
+    border-radius: 35px;
+    margin: 46px auto;
+    box-shadow: none;
+    font-size: 15px;
+    color: #ffffff;
+    position: relative;
+    overflow: hidden;
+}
+
+.device-frame.samsung .book-content::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: #ffffff;
+    border-radius: 35px;
+    z-index: -1;
+}
+
+.device-frame.samsung .book-content * {
+    color: #000000 !important;
+}
+
+.device-frame.tablet .book-content {
+    width: 768px;
+    height: 600px;
+    max-width: 90vw;
+    padding: 35px 45px;
+    background: #ffffff;
+    border-radius: 15px;
+    box-shadow: 
+        inset 0 0 0 6px #2a2a2a,
+        0 15px 40px rgba(0,0,0,0.3);
+    font-size: 18px;
+}
+
+.device-frame.crt .book-content {
+    width: 640px;
+    height: 480px;
+    max-width: 85vw;
+    padding: 20px 30px;
+    background: #001100;
+    color: #00ff00;
+    font-family: 'Courier New', monospace;
+    border-radius: 50px;
+    box-shadow: 
+        inset 0 0 0 20px #333,
+        inset 0 0 0 25px #666,
+        inset 0 0 50px rgba(0,255,0,0.1),
+        0 20px 50px rgba(0,0,0,0.6);
+    font-size: 14px;
+    line-height: 1.4;
+    text-shadow: 0 0 2px #00ff00;
+}
+
+/* Book Cover Styling */
+.book-cover {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 70vh;
+    margin-bottom: 60px;
+    perspective: 1000px;
+}
+
+.book-cover-inner {
+    position: relative;
+    width: 400px;
+    height: 600px;
+    transform-style: preserve-3d;
+    transition: transform 0.6s ease;
+}
+
+.book-cover-inner:hover {
+    transform: rotateY(-15deg) rotateX(5deg);
+}
+
+.cover-content {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    padding: 60px 40px;
+    box-shadow: 
+        0 20px 40px rgba(0,0,0,0.3),
+        inset 0 0 0 2px rgba(255,255,255,0.1),
+        inset 0 0 20px rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+}
+
+.cover-title {
+    font-size: 2.8rem;
+    font-weight: 700;
+    color: #ffffff;
+    margin: 0 0 30px 0;
+    line-height: 1.2;
+    text-shadow: 
+        0 2px 4px rgba(0,0,0,0.5),
+        0 4px 8px rgba(0,0,0,0.3);
+    letter-spacing: 1px;
+}
+
+.cover-author {
+    font-size: 1.4rem;
+    color: #ecf0f1;
+    font-weight: 300;
+    margin: 0;
+    text-transform: uppercase;
+    letter-spacing: 3px;
+    opacity: 0.9;
+}
+
+.book-spine {
+    position: absolute;
+    right: -8px;
+    top: 0;
+    width: 16px;
+    height: 100%;
+    background: linear-gradient(180deg, #1a252f 0%, #2c3e50 100%);
+    transform: rotateY(90deg);
+    transform-origin: right center;
+    border-radius: 0 4px 4px 0;
+}
+
+/* Book Info Page */
+.book-info-page {
+    text-align: center;
+    margin-bottom: 50px;
+    padding: 40px;
+    background: #f8f9fa;
+    border-radius: 12px;
+    border: 1px solid #e9ecef;
+}
+
+.info-title {
+    font-size: 2rem;
+    font-weight: 600;
+    margin-bottom: 15px;
+    color: #2c3e50;
+}
+
+.info-author {
+    font-size: 1.3rem;
+    color: #6c757d;
+    font-style: italic;
+    margin-bottom: 30px;
+}
+
+.book-stats {
+    display: flex;
+    justify-content: center;
+    gap: 30px;
+    flex-wrap: wrap;
+}
+
+.stat-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 1rem;
+    color: #495057;
+    background: white;
+    padding: 12px 18px;
+    border-radius: 8px;
+    border: 1px solid #dee2e6;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.stat-item i {
+    color: #667eea;
+}
+
+.table-of-contents {
+    margin-bottom: 50px;
+    padding: 30px;
+    background: #f8f9fa;
+    border-radius: 8px;
+    border-left: 4px solid #667eea;
+}
+
+.table-of-contents h3 {
+    color: #2c3e50;
+    margin-bottom: 20px;
+    font-size: 1.5em;
+}
+
+.table-of-contents ul {
+    list-style: none;
+    padding: 0;
+}
+
+.table-of-contents li {
+    margin-bottom: 10px;
+}
+
+.chapter-link {
+    display: flex;
+    justify-content: space-between;
+    padding: 10px;
+    color: #667eea;
+    text-decoration: none;
+    border-radius: 4px;
+    transition: all 0.3s ease;
+}
+
+.chapter-link:hover {
+    background: #f0f4ff;
+    color: #764ba2;
+    text-decoration: none;
+}
+
+.word-count {
+    font-size: 0.85em;
+    color: #95a5a6;
+}
+
+.chapter {
+    margin-bottom: 60px;
+    page-break-before: always;
+}
+
+.chapter-title {
+    font-size: 2em;
+    color: #2c3e50;
+    margin-bottom: 30px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #eee;
+}
+
+.chapter-content {
+    text-align: justify;
+    text-indent: 2em;
+}
+
+.chapter-content p {
+    margin-bottom: 1.5em;
+}
+
+.chapter-divider {
+    text-align: center;
+    margin: 40px 0;
+    color: #bdc3c7;
+}
+
+.empty-book {
+    text-align: center;
+    padding: 60px;
+    color: #7f8c8d;
+}
+
+.empty-book i {
+    font-size: 4em;
+    margin-bottom: 20px;
+    color: #bdc3c7;
+}
+
+.reading-progress {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: #e0e0e0;
+}
+
+.progress-bar {
+    height: 100%;
+    background: #ccc;
+}
+
+.progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+    width: 0%;
+    transition: width 0.3s ease;
+}
+
+/* Night Mode */
+.night-mode .book-content {
+    background: #2c3e50 !important;
+    color: #ecf0f1 !important;
+}
+
+.night-mode .cover-title,
+.night-mode .info-title,
+.night-mode .chapter-title {
+    color: #ffffff !important;
+}
+
+.night-mode .cover-author,
+.night-mode .info-author,
+.night-mode .stat-item,
+.night-mode .word-count {
+    color: #bdc3c7 !important;
+}
+
+.night-mode .book-info-page {
+    background: #34495e !important;
+    border-color: #2c3e50 !important;
+}
+
+.night-mode .stat-item {
+    background: #2c3e50 !important;
+    border-color: #34495e !important;
+}
+
+.night-mode .table-of-contents {
+    background: #34495e !important;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+    .book-cover-inner {
+        width: 300px;
+        height: 450px;
+    }
+    
+    .cover-title {
+        font-size: 2rem;
+    }
+    
+    .cover-author {
+        font-size: 1rem;
+    }
+    
+    .book-stats {
+        flex-direction: column;
+        gap: 15px;
+    }
+    
+    .reader-controls {
+        flex-direction: column;
+        gap: 15px;
+        padding: 10px;
+    }
+    
+    .device-selector {
+        justify-content: center;
+        flex-wrap: wrap;
+    }
+    
+    .device-btn {
+        font-size: 10px;
+        padding: 6px 10px;
+    }
+    
+    .device-frame.ebook .book-content,
+    .device-frame.kindle .book-content,
+    .device-frame.tablet .book-content {
+        width: 95vw;
+        padding: 20px;
+    }
+    
+    .device-frame.iphone::before {
+        width: 340px;
+        height: 740px;
+    }
+    
+    .device-frame.iphone .book-content {
+        width: 300px;
+        height: 650px;
+        margin: 45px auto;
+    }
+    
+    .device-frame.samsung::before {
+        width: 340px;
+        height: 740px;
+    }
+    
+    .device-frame.samsung .book-content {
+        width: 300px;
+        height: 650px;
+        margin: 45px auto;
+    }
+    
+    .book-stats {
+        flex-direction: column;
+        gap: 10px;
+    }
+}
+</style>
+
+<script>
+let currentFontSize = 16;
+let isNightMode = false;
+let currentDevice = 'ebook';
+
+// Device switching
+document.querySelectorAll('.device-btn').forEach(btn => {
+    btn.addEventListener('click', function() {
+        document.querySelectorAll('.device-btn').forEach(b => b.classList.remove('active'));
+        this.classList.add('active');
+        
+        const device = this.getAttribute('data-device');
+        currentDevice = device;
+        
+        const frame = document.getElementById('device-frame');
+        frame.className = `device-frame ${device}`;
+    });
+});
+
+// Font size control
+function changeFontSize(delta) {
+    currentFontSize += delta;
+    currentFontSize = Math.max(12, Math.min(24, currentFontSize));
+    
+    document.getElementById('book-content').style.fontSize = currentFontSize + 'px';
+    document.querySelector('.font-size-display').textContent = currentFontSize + 'px';
+}
+
+// Night mode toggle
+function toggleNightMode() {
+    isNightMode = !isNightMode;
+    document.body.classList.toggle('night-mode', isNightMode);
+}
+
+// Navigation
+function goBackToDashboard() {
+    window.location.href = '{% url "writer:dashboard" %}';
+}
+
+// Reading progress
+function updateProgress() {
+    const content = document.getElementById('book-content');
+    const scrollTop = content.scrollTop;
+    const scrollHeight = content.scrollHeight - content.clientHeight;
+    const progress = scrollHeight > 0 ? (scrollTop / scrollHeight) * 100 : 0;
+    
+    document.getElementById('progress-fill').style.width = progress + '%';
+}
+
+// Smooth scrolling for table of contents
+document.querySelectorAll('.chapter-link').forEach(link => {
+    link.addEventListener('click', function(e) {
+        e.preventDefault();
+        const targetId = this.getAttribute('href');
+        const target = document.querySelector(targetId);
+        if (target) {
+            target.scrollIntoView({ behavior: 'smooth' });
+        }
+    });
+});
+
+// Initialize
+document.addEventListener('DOMContentLoaded', function() {
+    const content = document.getElementById('book-content');
+    content.addEventListener('scroll', updateProgress);
+    updateProgress();
+});
+
+// Keyboard shortcuts
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+        goBackToDashboard();
+    } else if (e.key === 'n' || e.key === 'N') {
+        toggleNightMode();
+    } else if (e.key === '+' || e.key === '=') {
+        changeFontSize(1);
+    } else if (e.key === '-') {
+        changeFontSize(-1);
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% block title %}Editor - Writer's Web Dream{% endblock %}
+
+{% block content %}
+<!-- This page has been cleared - users should now use the Quill editor -->
+<div class="container-fluid py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6 text-center">
+            <div class="card" style="background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 20px;">
+                <div class="card-body p-5">
+                    <i class="fas fa-edit text-primary mb-4" style="font-size: 4rem;"></i>
+                    <h2 class="text-white mb-3">Editor Moved</h2>
+                    <p class="text-light mb-4">The editor has been relocated. Please use the project bookshelf to access your writing projects.</p>
+                    <a href="{% url 'writer:dashboard' %}" class="btn btn-primary">
+                        <i class="fas fa-home me-2"></i>Return to Dashboard
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
